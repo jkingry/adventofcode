@@ -61,6 +61,10 @@
   <Folder Name="/2025/fsharp/">
     <Project Path="2025/fsharp/AdventOfCode.FSharp.Y2025.fsproj" />
   </Folder>
+  <Folder Name="/2026/" />
+  <Folder Name="/2026/fsharp/">
+    <Project Path="2026/fsharp/AdventOfCode.FSharp.Y2026.fsproj" />
+  </Folder>
   <Folder Name="/Common/">
     <Project Path="Common/AdventOfCode.Cli.SourceGenerator/AdventOfCode.Cli.SourceGenerator.csproj" />
     <Project Path="Common/AdventOfCode.Cli/AdventOfCode.Cli.csproj" />
