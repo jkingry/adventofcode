@@ -56,7 +56,7 @@ public static class App
         return 0;
     }
 
-    internal static void BenchCommand(IEnumerable<Solution> selected, string[] args)
+    internal static int BenchCommand(IEnumerable<Solution> selected, string[] args)
     {
         var previousResults = NorthPole?.GetPreviousResults(selected) ?? throw new InvalidOperationException("NorthPole is not initialized.");
 
@@ -69,17 +69,22 @@ public static class App
         if (!completed.Any())
         {
             AnsiConsole.MarkupLine("No completed solutions found to benchmark.");
-            return;
+            return 0;
         }
 
         var config = ManualConfig.Create(DefaultConfig.Instance)
             .AddFilter(new BenchmarkDotNet.Filters.NameFilter(name => completed.Contains(name)))
             .AddExporter(JsonExporter.Full);
 
-        BenchmarkRunner.Run(
+        var summaries = BenchmarkRunner.Run(
             Assembly.GetEntryAssembly() ?? throw new InvalidOperationException(),
             config,
             args);
+
+        // individual failures are tolerated, but a run that measured nothing is broken
+        var failed = summaries.Any(s => s.HasCriticalValidationErrors)
+            || !summaries.SelectMany(s => s.Reports).Any(r => r.Success);
+        return failed ? 1 : 0;
     }
 
     internal static async Task<int> TestCommand(IEnumerable<Solution> selected, IEnumerable<Solution> possible, int repeats = 1, bool fastestOnly = false, bool completeOnly = false, CancellationToken cancellationToken = default)
@@ -493,10 +498,9 @@ public static class App
         benchCommand.SetAction(parseResult =>
         {
             var solutionsResult = parseResult.GetResult(multipleSolutionsArgument) ?? throw new InvalidOperationException("No solutions parsed");
-            BenchCommand(
+            return BenchCommand(
                 parseResult.GetRequiredValue(multipleSolutionsArgument),
                 parseResult.UnmatchedTokens.ToArray());
-            return 0;
         });
 
         Command resetCommand = new("reset", "Reset the input for a specific day")

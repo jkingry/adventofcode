@@ -461,3 +461,6 @@ $RECYCLE.BIN/
 ## 
 *.nettrace
 *.speedscope.json
+
+# BenchmarkDotNet build directory
+.bdn/

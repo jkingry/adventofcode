@@ -311,7 +311,7 @@ public sealed class CalendarGenerator : IIncrementalGenerator
 
             #nullable enable
 
-            [ShortRunJob(RuntimeMoniker.Net10_0, Jit.RyuJit, Platform.X64)]
+            [ShortRunJob(RuntimeMoniker.Net11_0, Jit.RyuJit, Platform.X64)]
             [GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]
             [MemoryDiagnoser]
             [RPlotExporter]            
