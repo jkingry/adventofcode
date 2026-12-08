@@ -1,0 +1,11 @@
+[project]
+name = "adventofcode-python"
+version = "0.0.0"
+requires-python = ">=3.13"
+dependencies = []          # add numpy, networkx, etc. here as solutions need them
+
+[dependency-groups] 
+dev = ["ruff"]
+
+[tool.uv]
+package = false            # nothing to build or install; just an environment
