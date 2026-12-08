@@ -42,7 +42,6 @@ public class NorthPole
                 Year = current.Year,
                 Day = current.Day,
                 Name = "*",
-                Run = (input, output) => { }
             };
 
             current = current.AddDays(1);
@@ -228,22 +227,6 @@ public class NorthPole
 
         var actualOutputs = new string[_options.DefaultOutputs];
 
-        ExecutingYearDay = (solution.Year, solution.Day);
-        Instance = this;
-
-        var originalOut = Console.Out;
-
-        if (options.SilentOutput)
-        {
-            Console.SetOut(TextWriter.Null);
-        }
-
-        // Throw away the first run
-        if (options.Repeats > 1)
-        {
-            solution.Run(inputBytes, (int _, string _) => { });
-        }
-
         var maxActualOutput = 1;
         void HandleOutput(int part, string result)
         {
@@ -251,27 +234,31 @@ public class NorthPole
             maxActualOutput = Math.Max(part - 1, maxActualOutput);
         }
 
-        var w = Stopwatch.StartNew();
+        double elapsedMs;
 
-        try
+        if (solution.RunSelfTimed is { } runSelfTimed)
         {
+            var external = runSelfTimed(inputBytes, options.Repeats, options.SilentOutput);
 
-            for (var i = 0; i < options.Repeats; ++i)
+            for (var i = 0; i < Math.Min(external.Outputs.Length, actualOutputs.Length); ++i)
             {
-                solution.Run(inputBytes, HandleOutput);
+                if (external.Outputs[i] is { } value)
+                {
+                    HandleOutput(i + 1, value);
+                }
             }
 
-            w.Stop();
+            if (external.Error != null)
+            {
+                AnsiConsole.WriteLine();
+                AnsiConsole.MarkupLineInterpolated($"[red]{solution.Year}:{solution.Day} {solution.Name} failed: {external.Error}[/]");
+            }
+
+            elapsedMs = external.TotalMs / external.Repeats;
         }
-        finally
+        else
         {
-            ExecutingYearDay = null;
-            Instance = null;
-
-            if (options.SilentOutput)
-            {
-                Console.SetOut(originalOut);
-            }
+            elapsedMs = RunInProcess(solution, options, inputBytes, HandleOutput);
         }
 
         var results = new PartOutput[maxActualOutput + 1];
@@ -301,8 +288,55 @@ public class NorthPole
             Day = solution.Day,
             Name = solution.Name,
             PartOutputs = results,
-            ElapsedMs = w.Elapsed.TotalMilliseconds / options.Repeats
+            ElapsedMs = elapsedMs
         };
+    }
+
+    /// <returns>The mean time of one run, in milliseconds.</returns>
+    private double RunInProcess(Solution solution, RunOptions options, byte[] inputBytes, Action<int, string> output)
+    {
+        var run = solution.Run ?? throw new InvalidOperationException($"{solution} {solution.Name} cannot be run.");
+
+        ExecutingYearDay = (solution.Year, solution.Day);
+        Instance = this;
+
+        var originalOut = Console.Out;
+
+        if (options.SilentOutput)
+        {
+            Console.SetOut(TextWriter.Null);
+        }
+
+        // Throw away the first run
+        if (options.Repeats > 1)
+        {
+            run(inputBytes, (int _, string _) => { });
+        }
+
+        var w = Stopwatch.StartNew();
+
+        try
+        {
+
+            for (var i = 0; i < options.Repeats; ++i)
+            {
+                run(inputBytes, output);
+            }
+
+            w.Stop();
+        }
+        finally
+        {
+            ExecutingYearDay = null;
+            Instance = null;
+
+            if (options.SilentOutput)
+            {
+                Console.SetOut(originalOut);
+            }
+        }
+
+        return w.Elapsed.TotalMilliseconds / options.Repeats;
     }
 
     /// <summary>

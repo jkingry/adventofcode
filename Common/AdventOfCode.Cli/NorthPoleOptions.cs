@@ -52,5 +52,57 @@ public class NorthPoleOptions
         [2025] = 12,
         [2026] = 12,
     };
+    /// <summary>
+    /// Directory holding the external solutions and Common/runners. If null, the first parent of the
+    /// current directory which contains Common/runners.
+    /// </summary>
+    public string? ExternalRoot { get; set; }
+
+    public TimeSpan ExternalTimeout { get; set; } = TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// Languages of the external solutions, keyed by the folder under each year which holds them.
+    /// </summary>
+    public Dictionary<string, LanguageOptions> Languages { get; set; } = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["python"] = new()
+        {
+            Prefix = "py",
+            Command = "uv run --locked --project {root} python {root}/Common/runners/python/aoc_runner.py",
+            FilePattern = @"^[dD]ay(\d{2})\.py$",
+            FunctionPattern = @"^def (run\w*)\s*\(",
+            Environment = new()
+            {
+                ["PYTHONUTF8"] = "1",
+                ["PYTHONDONTWRITEBYTECODE"] = "1",
+                ["PYTHONHASHSEED"] = "0",
+            },
+            StartFailureHint = "Install uv (https://docs.astral.sh/uv/), or override the command with NorthPole__Languages__python__Command.",
+        },
+    };
+
     public TimeZoneInfo GetContestTimeZone() => TimeZoneInfo.FindSystemTimeZoneById(ContestTimeZone);
+}
+
+public class LanguageOptions
+{
+    /// <summary>Prefix of the solution names.</summary>
+    public string Prefix { get; set; } = "";
+
+    /// <summary>
+    /// Command line which starts the runner, to which the solution's path, function and options are appended.
+    /// Split on spaces, honouring double quotes, before {root} is replaced by the external root.
+    /// </summary>
+    public string Command { get; set; } = "";
+
+    /// <summary>Case-sensitive pattern for solution file names, capturing the day.</summary>
+    public string FilePattern { get; set; } = "";
+
+    /// <summary>Multiline pattern matching each solution in a file, capturing its function name.</summary>
+    public string FunctionPattern { get; set; } = "";
+
+    public Dictionary<string, string> Environment { get; set; } = [];
+
+    /// <summary>Appended to the error when the command cannot be started.</summary>
+    public string StartFailureHint { get; set; } = "";
 }

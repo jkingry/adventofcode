@@ -47,15 +47,16 @@ internal sealed class SolutionParser(IEnumerable<Solution> days, NorthPole? nort
         {
             foreach (var target in values)
             {
-                var (negate, matchedDays) = ParseYearDays(target);
+                var (negate, matcher) = ParseYearDays(target);
 
                 if (negate)
                 {
-                    selected.ExceptWith(matchedDays);
+                    // A "*" solution stands for a whole day, which excluding by name does not remove.
+                    selected.RemoveWhere(d => matcher(d) && (d.Name != "*" || matcher(d with { Name = "" })));
                 }
                 else
                 {
-                    selected.UnionWith(matchedDays);
+                    selected.UnionWith(days.Where(matcher));
                 }
             }
         }
@@ -63,7 +64,7 @@ internal sealed class SolutionParser(IEnumerable<Solution> days, NorthPole? nort
         return selected.OrderBy(x => x.Year).ThenBy(x => x.Day).ToArray();
     }
 
-    private (bool negate, IEnumerable<Solution> values) ParseYearDays(string input)
+    private (bool negate, Func<Solution, bool> matcher) ParseYearDays(string input)
     {
         // <null> -> highest year & all days
         // 23 -> highest year & day 23
@@ -81,9 +82,7 @@ internal sealed class SolutionParser(IEnumerable<Solution> days, NorthPole? nort
             negate = true;
         }
 
-        var matcher = ParseMatchFunc(input, DefaultYear);
-
-        return (negate, days.Where(matcher));
+        return (negate, ParseMatchFunc(input, DefaultYear));
     }
 
     private static Func<Solution, bool> ParseMatchFunc(string input, int maxYear)

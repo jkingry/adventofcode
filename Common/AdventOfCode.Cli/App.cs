@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.Reflection;
+using System.Text;
 using System.Text.Json;
 
 using BenchmarkDotNet.Configs;
@@ -63,28 +64,114 @@ public static class App
         // complete days
         var completed = previousResults
             .Where(s => s.PartOutputs.All(p => p.Result == ResultType.Ok))
+            .Select(s => (s.Year, s.Day, s.Name))
+            .ToHashSet();
+
+        // BenchmarkDotNet covers the in-process solutions of the selected days.
+        var inProcessDays = selected
+            .Where(s => s.RunSelfTimed == null)
+            .Select(s => (s.Year, s.Day))
+            .ToHashSet();
+
+        var inProcess = completed
+            .Where(s => inProcessDays.Contains((s.Year, s.Day)) && !ExternalSolutionDiscovery.IsExternalName(NorthPole.Options, s.Name))
             .Select(s => $"Run{s.Year}_{s.Day}_{s.Name}")
             .ToHashSet();
 
-        if (!completed.Any())
+        var external = selected
+            .Where(s => s.RunSelfTimed != null && completed.Contains((s.Year, s.Day, s.Name)))
+            .ToList();
+
+        if (inProcess.Count == 0 && external.Count == 0)
         {
             AnsiConsole.MarkupLine("No completed solutions found to benchmark.");
             return 0;
         }
 
-        var config = ManualConfig.Create(DefaultConfig.Instance)
-            .AddFilter(new BenchmarkDotNet.Filters.NameFilter(name => completed.Contains(name)))
-            .AddExporter(JsonExporter.Full);
+        var invalid = false;
+        var measured = false;
 
-        var summaries = BenchmarkRunner.Run(
-            Assembly.GetEntryAssembly() ?? throw new InvalidOperationException(),
-            config,
-            args);
+        if (inProcess.Count > 0)
+        {
+            var config = ManualConfig.Create(DefaultConfig.Instance)
+                .AddFilter(new BenchmarkDotNet.Filters.NameFilter(name => inProcess.Contains(name)))
+                .AddExporter(JsonExporter.Full);
+
+            var summaries = BenchmarkRunner.Run(
+                Assembly.GetEntryAssembly() ?? throw new InvalidOperationException(),
+                config,
+                args);
+
+            invalid = summaries.Any(s => s.HasCriticalValidationErrors);
+            measured = summaries.SelectMany(s => s.Reports).Any(r => r.Success);
+        }
+
+        if (external.Count > 0)
+        {
+            measured |= BenchExternal(external) > 0;
+        }
 
         // individual failures are tolerated, but a run that measured nothing is broken
-        var failed = summaries.Any(s => s.HasCriticalValidationErrors)
-            || !summaries.SelectMany(s => s.Reports).Any(r => r.Success);
-        return failed ? 1 : 0;
+        return invalid || !measured ? 1 : 0;
+    }
+
+    /// <summary>
+    /// Benchmarks self-timed solutions, writing a report shaped like BenchmarkDotNet's.
+    /// </summary>
+    /// <returns>The number of solutions measured.</returns>
+    private static int BenchExternal(IReadOnlyList<Solution> solutions)
+    {
+        var northPole = NorthPole ?? throw new InvalidOperationException("NorthPole is not initialized.");
+        var report = new BenchmarkReport { Benchmarks = [] };
+
+        var table = new Table()
+            .AddColumn("Method")
+            .AddColumn(new TableColumn("Mean").RightAligned())
+            .AddColumn(new TableColumn("StdDev").RightAligned())
+            .AddColumn(new TableColumn("N").RightAligned());
+
+        foreach (var solution in solutions)
+        {
+            var method = $"Run{solution.Year}_{solution.Day}_{solution.Name}";
+            AnsiConsole.MarkupLineInterpolated($"Benchmarking {method}");
+
+            var input = northPole.Client.GetInputAsync(InputType.Official, solution.Year, solution.Day)
+                .GetAwaiter().GetResult();
+            var result = solution.RunSelfTimed!(Encoding.UTF8.GetBytes(input ?? string.Empty), 1, true, bench: true);
+
+            if (result.Error != null || result.SamplesMs is not { Length: > 0 } samples)
+            {
+                AnsiConsole.MarkupLineInterpolated($"[red]{method} failed: {result.Error ?? "no samples reported"}[/]");
+                continue;
+            }
+
+            var mean = samples.Average() * 1e6;
+            var stdDev = samples.Length > 1
+                ? Math.Sqrt(samples.Sum(ms => Math.Pow(ms * 1e6 - mean, 2)) / (samples.Length - 1))
+                : 0.0;
+
+            report.Benchmarks.Add(new BenchmarkEntry
+            {
+                Method = method,
+                Statistics = new BenchmarkStatistics { Mean = mean, StandardDeviation = stdDev },
+            });
+
+            table.AddRow(
+                Markup.Escape(method),
+                $"{mean / 1e6:0.000} ms",
+                $"{stdDev / 1e6:0.000} ms",
+                $"{samples.Length}");
+        }
+
+        AnsiConsole.Write(table);
+
+        var folder = Path.Combine("BenchmarkDotNet.Artifacts", "results");
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, "AdventOfCode.External-report.json");
+        File.WriteAllText(path, JsonSerializer.Serialize(report, SourceGenerationContext.Default.BenchmarkReport));
+        AnsiConsole.MarkupLineInterpolated($"External report: {path}");
+
+        return report.Benchmarks.Count;
     }
 
     internal static async Task<int> TestCommand(IEnumerable<Solution> selected, IEnumerable<Solution> possible, int repeats = 1, bool fastestOnly = false, bool completeOnly = false, CancellationToken cancellationToken = default)
@@ -115,7 +202,11 @@ public static class App
 
             var fastest = previousResults
                 .GroupBy(s => (s.Year, s.Day))
-                .Select(g => g.MinBy(s => s.ElapsedMs) ?? throw new InvalidOperationException("No min found"))
+                // A solution which failed outright has no meaningful time, so only pick it if all did.
+                .Select(g => g
+                    .OrderBy(s => s.PartOutputs.All(p => p.Result == ResultType.Missing))
+                    .ThenBy(s => s.ElapsedMs)
+                    .First())
                 .Select(g => (g.Year, g.Day, g.Name))
                 .ToHashSet();
 
@@ -414,6 +505,8 @@ public static class App
     private static RootCommand CreateRootCommand(IEnumerable<Solution> days)
     {
         NorthPole = NorthPoleBuilder.CreateNorthPole();
+
+        days = days.Concat(ExternalSolutionDiscovery.Discover(NorthPole.Options)).ToArray();
 
         var minYear = days.Min(d => d.Year);
         var maxYear = days.Max(d => d.Year);

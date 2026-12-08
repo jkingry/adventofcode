@@ -5,7 +5,7 @@ import sys
 
 
 def run(input: bytes, output) -> None:
-    text = data.decode("utf-8").splitlines()
+    text = input.decode("utf-8").splitlines()
     parse = map(int, text)
     for x, y in itertools.combinations(parse, 2):
         if x + y == 2020:
@@ -15,6 +15,7 @@ def run(input: bytes, output) -> None:
     for x, y, z in itertools.combinations(parse, 3):
         if x + y + z == 2020:
             output(2, str(x * y * z))
+            break
 
 
 if __name__ == "__main__":

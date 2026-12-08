@@ -47,7 +47,10 @@ def fmt_bytes(b):
 
 
 def source_hashes():
-    """sha256 per (year, day) of the day's source, its year project file and the shared inputs."""
+    """sha256 per (year, day) of the day's source, its year project file and the shared inputs.
+
+    The Python runner and environment only count towards days with a Python solution.
+    """
     def digest(paths):
         h = hashlib.sha256()
         for p in sorted(paths):
@@ -56,18 +59,25 @@ def source_hashes():
                 h.update(f.read().replace(b"\r\n", b"\n"))
         return h.hexdigest()
 
-    shared = [p for pat in ("global.json", "Directory.Packages.props", "Directory.Build.props",
-                            "Common/AdventOfCode.FSharp.Util/*.fs", "Common/AdventOfCode.FSharp.Util/*.fsproj")
-              for p in glob.glob(pat)]
-    shared_digest = digest(shared)
+    def matching(*patterns):
+        return [p for pat in patterns for p in glob.glob(pat)]
+
+    shared_digest = digest(matching(
+        "global.json", "Directory.Packages.props", "Directory.Build.props",
+        "Common/AdventOfCode.FSharp.Util/*.fs", "Common/AdventOfCode.FSharp.Util/*.fsproj"))
+    python_shared = matching(
+        "Common/runners/python/*.py", "Common/python/*.py", "pyproject.toml", "uv.lock", ".python-version")
     hashes = {}
     for path in glob.glob("20??/*/Day??.*"):
-        m = re.match(r"^(\d{4})[/\\][^/\\]+[/\\]Day(\d{2})\.(fs|cs)$", path)
+        m = re.match(r"^(\d{4})[/\\][^/\\]+[/\\]Day(\d{2})\.(fs|cs|py)$", path)
         if not m:
             continue
         year, day = int(m[1]), int(m[2])
-        project = glob.glob(os.path.dirname(path) + "/*.fsproj") + glob.glob(os.path.dirname(path) + "/*.csproj")
+        project = matching(os.path.dirname(path) + "/*.fsproj", os.path.dirname(path) + "/*.csproj")
         hashes.setdefault((year, day), []).extend([path, *project])
+    for paths in hashes.values():
+        if any(p.endswith(".py") for p in paths):
+            paths.extend(python_shared)
     return {k: hashlib.sha256((shared_digest + digest(v)).encode()).hexdigest() for k, v in hashes.items()}
 
 

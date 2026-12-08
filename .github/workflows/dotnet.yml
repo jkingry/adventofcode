@@ -67,6 +67,16 @@ jobs:
       id: stale
       run: echo "days=$(python3 .github/scripts/benchmark_site.py stale .bench-cache)" >> "$GITHUB_OUTPUT"
 
+    # uv installs the interpreter named by .python-version, so setup-python is not needed.
+    - name: Setup uv
+      uses: astral-sh/setup-uv@v10.4.2
+      with:
+        enable-cache: true
+
+    # Fail here on dependency problems, rather than inside the first Python solution.
+    - name: Sync Python environment
+      run: uv sync --locked
+
     - name: Run tests
       if: steps.stale.outputs.days != ''
       env:
