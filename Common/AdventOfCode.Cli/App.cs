@@ -249,26 +249,30 @@ public static class App
             .Index()
             .ToList();
 
-        var chart = new BarChart().Label("By (fastest) time").Width(60);
-        var minTime = byFastestTime.Min(o => o.Item.ElapsedMs);
-        var maxTime = byFastestTime.Max(o => o.Item.ElapsedMs);
-
-        foreach (var (index, output) in byFastestTime)
+        // Every selected day can be incomplete, leaving nothing to chart.
+        if (byFastestTime.Count > 0)
         {
-            var color = GetColor(1.0 - (1.0 * (output.ElapsedMs - minTime) / (maxTime - minTime)));
+            var chart = new BarChart().Label("By (fastest) time").Width(60);
+            var minTime = byFastestTime.Min(o => o.Item.ElapsedMs);
+            var maxTime = byFastestTime.Max(o => o.Item.ElapsedMs);
 
-            chart.AddItem(
-                $"[bold]{index + 1,7}[/] [green]{output.Year}[/] {output.Day,2}",
-                output.ElapsedMs,
-                color);
+            foreach (var (index, output) in byFastestTime)
+            {
+                var color = GetColor(1.0 - (1.0 * (output.ElapsedMs - minTime) / (maxTime - minTime)));
+
+                chart.AddItem(
+                    $"[bold]{index + 1,7}[/] [green]{output.Year}[/] {output.Day,2}",
+                    output.ElapsedMs,
+                    color);
+            }
+
+            AnsiConsole.WriteLine();
+            AnsiConsole.Write(chart);
+            AnsiConsole.MarkupLineInterpolated($"{"Total",7} {fastestTotalMs,11:0.000} ms or {MultipleToString(slowestTotalMs, fastestTotalMs)} faster then slowest");
+
+            var expectedMs = 250.0 * byFastestTime.Count;
+            AnsiConsole.MarkupLineInterpolated($"{"Expect",7} {expectedMs,9:0.0} a difference of {fastestTotalMs - expectedMs:0.0}ms");
         }
-
-        AnsiConsole.WriteLine();
-        AnsiConsole.Write(chart);
-        AnsiConsole.MarkupLineInterpolated($"{"Total",7} {fastestTotalMs,11:0.000} ms or {MultipleToString(slowestTotalMs, fastestTotalMs)} faster then slowest");
-
-        var expectedMs = 250.0 * byFastestTime.Count;
-        AnsiConsole.MarkupLineInterpolated($"{"Expect",7} {expectedMs,9:0.0} a difference of {fastestTotalMs - expectedMs:0.0}ms");
 
         var yearGroups = byFastestTime.Select(o => o.Item)
             .GroupBy(o => o.Year)
