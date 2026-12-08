@@ -8,29 +8,34 @@ module Day02 =
 
     let distance a b = (b - a + 5) % 6 + 1
 
+    let rec maxTotalDistance currentPosition colourCounts =
+        if colourCounts |> Map.isEmpty then
+            0
+        else
+            let nextPosition = colourCounts |> Map.keys |> Seq.maxBy (distance currentPosition)
+            let colourCount = colourCounts |> Map.find nextPosition
+            let newColourCounts = colourCounts |> Map.remove nextPosition
+
+            distance currentPosition nextPosition
+            + 6 * (colourCount - 1)
+            + maxTotalDistance nextPosition newColourCounts
+
     let run (input: byte array) (output: int -> string -> unit) =
-        let values =
+        let program =
             input
             |> Array.map (fun v -> Array.IndexOf("roygbv"B, v))
             |> Array.filter (fun v -> v >= 0)
 
-        values
+        program
         |> Array.fold (fun (p, s) v -> v, s + distance p v) (0, 0)
         |> snd
         |> string
         |> output 1
 
-        let mutable x =
-            values |> Seq.groupBy id |> Seq.map (fun (k, v) -> k, Seq.length v) |> Map.ofSeq
-
-        let mutable p = 0
-        let mutable travelledDistance = 0
-
-        while not x.IsEmpty do
-            let nextMove = x.Keys |> Seq.maxBy (distance p)
-            let moveCount = x |> Map.find nextMove
-            travelledDistance <- travelledDistance + distance p nextMove + 6 * (moveCount - 1)
-            x <- x |> Map.remove nextMove
-            p <- nextMove
-
-        travelledDistance |> string |> output 2
+        program
+        |> Seq.groupBy id
+        |> Seq.map (fun (k, v) -> k, Seq.length v)
+        |> Map.ofSeq
+        |> maxTotalDistance 0
+        |> string
+        |> output 2
