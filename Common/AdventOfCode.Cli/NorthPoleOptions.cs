@@ -50,6 +50,7 @@ public class NorthPoleOptions
     public Dictionary<int, int> ContestEndDaysByYear { get; set; } = new()
     {
         [2025] = 12,
+        [2026] = 12,
     };
     public TimeZoneInfo GetContestTimeZone() => TimeZoneInfo.FindSystemTimeZoneById(ContestTimeZone);
 }
