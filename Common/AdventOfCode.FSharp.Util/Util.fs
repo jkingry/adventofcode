@@ -35,6 +35,12 @@ module Util =
             array |> Array2D.iter (fun v -> total <- folder total v)
             total
 
+        let foldi folder state (array: 'a[,]) =
+            let mutable total = state
+            array |> Array2D.iteri (fun x y v -> total <- folder total x y v)
+            total
+
+
     module OrthoGrid =
         let movesToSeq (mx, my) (x, y) =
             seq {
