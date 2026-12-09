@@ -49,7 +49,7 @@ benchmarks; a runner script in `Common/runners` runs and times the solution. Pyt
 
 ### Python
 
-Add a file named `DayNN.py` (this exact case, two digit day) to `<year>/python/`:
+Add a file named `DayNN.py` (two digit day) to `<year>/python/`:
 
 ```python
 # 2025/python/Day01.py

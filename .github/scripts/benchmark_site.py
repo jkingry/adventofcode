@@ -68,8 +68,8 @@ def source_hashes():
     python_shared = matching(
         "Common/runners/python/*.py", "Common/python/*.py", "pyproject.toml", "uv.lock", ".python-version")
     hashes = {}
-    for path in glob.glob("20??/*/Day??.*"):
-        m = re.match(r"^(\d{4})[/\\][^/\\]+[/\\]Day(\d{2})\.(fs|cs|py)$", path)
+    for path in glob.glob("20??/*/*"):
+        m = re.match(r"^(\d{4})[/\\][^/\\]+[/\\](?i:day)(\d{2})\.(fs|cs|py)$", path)
         if not m:
             continue
         year, day = int(m[1]), int(m[2])

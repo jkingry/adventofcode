@@ -69,7 +69,7 @@ public class NorthPoleOptions
         {
             Prefix = "py",
             Command = "uv run --locked --project {root} python {root}/Common/runners/python/aoc_runner.py",
-            FilePattern = @"^[dD]ay(\d{2})\.py$",
+            FilePattern = @"^(?i:day)(\d{2})\.py$",
             FunctionPattern = @"^def (run\w*)\s*\(",
             Environment = new()
             {
