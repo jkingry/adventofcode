@@ -55,7 +55,7 @@ fn byCountDesc(_: void, a: Entry, b: Entry) bool {
     return a.count > b.count;
 }
 
-pub fn run_sort(arena: std.mem.Allocator, input: []const u8, output: *aoc.Output) !void {
+pub fn runSort(arena: std.mem.Allocator, input: []const u8, output: *aoc.Output) !void {
     var map = try countNumbers(arena, input);
     defer map.deinit();
 
@@ -71,4 +71,37 @@ pub fn run_sort(arena: std.mem.Allocator, input: []const u8, output: *aoc.Output
 
     output.write(1, product(entries.items[0..3]));
     output.write(2, product(entries.items[entries.items.len - 3 ..]));
+}
+
+fn countNumbersArray(arena: std.mem.Allocator, input: []const u8) !std.AutoArrayHashMapUnmanaged(u32, u32) {
+    var map: std.AutoArrayHashMapUnmanaged(u32, u32) = .empty;
+    var lines = std.mem.tokenizeAny(u8, input, "\r\n");
+    while (lines.next()) |line| {
+        const put = try map.getOrPutValue(arena, try std.fmt.parseInt(u32, line, 10), 0);
+        put.value_ptr.* += 1;
+    }
+    return map;
+}
+
+fn productValues(entries: []const u32) u64 {
+    var total: u64 = 1;
+    for (entries) |e| total *= e;
+    return total;
+}
+
+pub fn runSortArray(arena: std.mem.Allocator, input: []const u8, output: *aoc.Output) !void {
+    var map = try countNumbersArray(arena, input);
+    defer map.deinit(arena);
+
+    const ByValueDesc = struct {
+        values: []const u32,
+        pub fn lessThan(ctx: @This(), a: usize, b: usize) bool {
+            return ctx.values[a] > ctx.values[b];
+        }
+    };
+
+    map.entries.sortUnstable(ByValueDesc{ .values = map.values() });
+
+    output.write(1, productValues(map.keys()[0..3]));
+    output.write(2, productValues(map.keys()[map.count() - 3 ..]));
 }
