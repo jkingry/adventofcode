@@ -79,6 +79,15 @@ public class NorthPoleOptions
             },
             StartFailureHint = "Install uv (https://docs.astral.sh/uv/), or override the command with NorthPole__Languages__python__Command.",
         },
+        // The harness does not build: run `zig build` after editing a solution.
+        ["zig"] = new()
+        {
+            Prefix = "zig",
+            Command = "{root}/zig-out/bin/{year}_day{day}",
+            FilePattern = @"^(?i:day)(\d{2})\.zig$",
+            FunctionPattern = @"^pub fn (run\w*)\s*\(",
+            StartFailureHint = "Run `zig build` in the repository root.",
+        },
     };
 
     public TimeZoneInfo GetContestTimeZone() => TimeZoneInfo.FindSystemTimeZoneById(ContestTimeZone);
@@ -91,7 +100,8 @@ public class LanguageOptions
 
     /// <summary>
     /// Command line which starts the runner, to which the solution's path, function and options are appended.
-    /// Split on spaces, honouring double quotes, before {root} is replaced by the external root.
+    /// Split on spaces, honouring double quotes, before {root} (the external root), {year} and
+    /// {day} (two digits) are replaced.
     /// </summary>
     public string Command { get; set; } = "";
 

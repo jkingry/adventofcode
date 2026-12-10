@@ -79,7 +79,10 @@ internal static partial class ExternalSolutionDiscovery
             List<string> command =
             [
                 // Replacing after splitting keeps a root containing spaces as one argument.
-                .. CommandLineParser.SplitCommandLine(language.Command).Select(part => part.Replace("{root}", root)),
+                .. CommandLineParser.SplitCommandLine(language.Command).Select(part => part
+                    .Replace("{root}", root)
+                    .Replace("{year}", year.ToString(CultureInfo.InvariantCulture))
+                    .Replace("{day}", day.ToString("00", CultureInfo.InvariantCulture))),
                 path,
                 function,
                 "--repeats",

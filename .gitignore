@@ -465,3 +465,8 @@ $RECYCLE.BIN/
 
 # BenchmarkDotNet build directory
 .bdn/
+
+# Zig
+.zig-cache/
+zig-out/
+zig-pkg/

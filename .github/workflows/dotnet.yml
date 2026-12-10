@@ -77,6 +77,15 @@ jobs:
     - name: Sync Python environment
       run: uv sync --locked
 
+    - name: Setup Zig
+      uses: mlugg/setup-zig@v2
+      with:
+        version: 0.17.1
+
+    # The harness runs the binaries in zig-out; it does not build them.
+    - name: Build Zig solutions
+      run: zig build
+
     - name: Run tests
       if: steps.stale.outputs.days != ''
       env:

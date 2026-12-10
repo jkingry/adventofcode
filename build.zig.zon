@@ -1,0 +1,8 @@
+.{
+    .name = .adventofcode,
+    .version = "0.0.0",
+    .fingerprint = 0xa14ba4d104033658,
+    .minimum_zig_version = "0.17.1",
+    .dependencies = .{},
+    .paths = .{""},
+}

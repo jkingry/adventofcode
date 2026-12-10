@@ -49,7 +49,7 @@ def fmt_bytes(b):
 def source_hashes():
     """sha256 per (year, day) of the day's source, its year project file and the shared inputs.
 
-    The Python runner and environment only count towards days with a Python solution.
+    The runner and environment of an external language only count towards days with a solution in it.
     """
     def digest(paths):
         h = hashlib.sha256()
@@ -65,19 +65,23 @@ def source_hashes():
     shared_digest = digest(matching(
         "global.json", "Directory.Packages.props", "Directory.Build.props",
         "Common/AdventOfCode.FSharp.Util/*.fs", "Common/AdventOfCode.FSharp.Util/*.fsproj"))
-    python_shared = matching(
-        "Common/runners/python/*.py", "Common/python/*.py", "pyproject.toml", "uv.lock", ".python-version")
+    external_shared = {
+        ".py": matching(
+            "Common/runners/python/*.py", "Common/python/*.py", "pyproject.toml", "uv.lock", ".python-version"),
+        ".zig": matching("Common/runners/zig/*.zig", "build.zig", "build.zig.zon"),
+    }
     hashes = {}
     for path in glob.glob("20??/*/*"):
-        m = re.match(r"^(\d{4})[/\\][^/\\]+[/\\](?i:day)(\d{2})\.(fs|cs|py)$", path)
+        m = re.match(r"^(\d{4})[/\\][^/\\]+[/\\](?i:day)(\d{2})\.(fs|cs|py|zig)$", path)
         if not m:
             continue
         year, day = int(m[1]), int(m[2])
         project = matching(os.path.dirname(path) + "/*.fsproj", os.path.dirname(path) + "/*.csproj")
         hashes.setdefault((year, day), []).extend([path, *project])
     for paths in hashes.values():
-        if any(p.endswith(".py") for p in paths):
-            paths.extend(python_shared)
+        for extension, shared in external_shared.items():
+            if any(p.endswith(extension) for p in paths):
+                paths.extend(shared)
     return {k: hashlib.sha256((shared_digest + digest(v)).encode()).hexdigest() for k, v in hashes.items()}
 
 

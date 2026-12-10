@@ -45,7 +45,7 @@ await App.RunAsync(days);
 ## External solutions
 
 Solutions can also run out of process. The harness still downloads inputs, checks answers, writes result files and
-benchmarks; a runner script in `Common/runners` runs and times the solution. Python is currently supported.
+benchmarks; a runner in `Common/runners` runs and times the solution. Python and Zig are supported.
 
 ### Python
 
@@ -66,9 +66,39 @@ def run(input: bytes, output):
 
 [uv](https://docs.astral.sh/uv/) must be installed. It creates `.venv`, and installs Python if needed, on first use.
 
+### Zig
+
+Requires Zig 0.17.1. Add a file named `dayNN.zig` (two digit day) to `<year>/zig/`:
+
+```zig
+// 2020/zig/day01.zig
+const std = @import("std");
+const aoc = @import("aoc");
+
+pub fn run(arena: std.mem.Allocator, input: []const u8, output: *aoc.Output) !void {
+    output.write(1, part1);
+    output.write(2, part2);
+}
+```
+
+- Every `pub fn` whose name starts with `run` is a separate solution.
+- `arena` is reset between calls. `output.write` takes an integer or a string, and copies it.
+- Use `std.debug.print` for debugging. Writing to stdout breaks the runner's protocol.
+
+**The harness does not build.** After editing, build from the repository root, then run:
+
+```sh
+zig build                          # every day; zig build 2020-day01 for one
+dotnet run -- run 2020:1
+```
+
+Each day is its own binary in `zig-out/bin`. They are built with `fast` optimization; use `-Doptimize=debug` or
+`-Doptimize=safe` for safety checks. A day which fails to compile keeps its previous binary, so check the output of
+`zig build`.
+
 ### Naming
 
-Python solutions are named `py_<function>`, such as `py_run`, so the usual name filters apply:
+External solutions are named by language, such as `py_run` and `zig_run`, so the usual name filters apply:
 
 ```sh
 dotnet run -- run 2025:1:py            # only Python, for one day
@@ -76,7 +106,7 @@ dotnet run -- test '2025:*:py'         # only Python, for a year
 dotnet run -- test 2025:1 '~2025:1:py' # everything but Python
 ```
 
-Name filters are unanchored regular expressions, so `run` also matches `py_run`; use `^run` for .NET only.
+Name filters are unanchored regular expressions, so `run` also matches `py_run` and `zig_run`; use `^run` for .NET only.
 
 ### Timing
 
@@ -93,12 +123,12 @@ Set these in the `NorthPole` configuration section, or as environment variables.
 
 | Option | Default | Description |
 | --- | --- | --- |
-| `Languages:<folder>:Command` | for `python`, `uv run ... aoc_runner.py` | Command line which starts the runner |
+| `Languages:<folder>:Command` | `uv run ... aoc_runner.py`, or the day's binary in `zig-out/bin` | Command line which starts the runner |
 | `ExternalRoot` | first parent directory containing `Common/runners` | Replaces `{root}` |
 | `ExternalTimeout` | `00:10:00` | Limit for one solution process |
 
 The solution's path, function and options are appended to `Command`. It is split on spaces, honouring double quotes, and
-then `{root}` is replaced. Each language also has `Prefix`, `FilePattern`, `FunctionPattern`, `Environment` and
+then `{root}`, `{year}` and `{day}` are replaced. Each language also has `Prefix`, `FilePattern`, `FunctionPattern`, `Environment` and
 `StartFailureHint`; see `NorthPoleOptions` for the defaults. To skip `uv run`'s startup overhead:
 
 ```sh
