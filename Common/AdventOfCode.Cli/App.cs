@@ -128,7 +128,8 @@ public static class App
             .AddColumn("Method")
             .AddColumn(new TableColumn("Mean").RightAligned())
             .AddColumn(new TableColumn("StdDev").RightAligned())
-            .AddColumn(new TableColumn("N").RightAligned());
+            .AddColumn(new TableColumn("N").RightAligned())
+            .AddColumn(new TableColumn("Allocated").RightAligned());
 
         foreach (var solution in solutions)
         {
@@ -154,13 +155,17 @@ public static class App
             {
                 Method = method,
                 Statistics = new BenchmarkStatistics { Mean = mean, StandardDeviation = stdDev },
+                Memory = result.AllocatedBytes is { } allocated
+                    ? new BenchmarkMemory { BytesAllocatedPerOperation = allocated }
+                    : null,
             });
 
             table.AddRow(
                 Markup.Escape(method),
                 $"{mean / 1e6:0.000} ms",
                 $"{stdDev / 1e6:0.000} ms",
-                $"{samples.Length}");
+                $"{samples.Length}",
+                result.AllocatedBytes is { } bytes ? $"{bytes:N0} B" : "-");
         }
 
         AnsiConsole.Write(table);

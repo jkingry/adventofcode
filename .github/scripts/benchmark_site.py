@@ -40,6 +40,8 @@ def fmt_time(ns):
 
 
 def fmt_bytes(b):
+    if b is None:
+        return "–"
     for unit, scale in (("MB", 1 << 20), ("KB", 1 << 10)):
         if b >= scale:
             return f"{b / scale:,.1f} {unit}"
@@ -120,7 +122,7 @@ def merge(results_dir, cache_dir):
                 "name": m[3],
                 "mean": b["Statistics"]["Mean"],
                 "stddev": b["Statistics"].get("StandardDeviation", 0),
-                "alloc": (b.get("Memory") or {}).get("BytesAllocatedPerOperation", 0),
+                "alloc": (b.get("Memory") or {}).get("BytesAllocatedPerOperation"),
             })
     os.makedirs(cache_dir, exist_ok=True)
     for (year, day), results in by_day.items():

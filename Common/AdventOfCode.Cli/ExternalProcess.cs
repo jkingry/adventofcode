@@ -185,6 +185,7 @@ internal static class ExternalProcess
             TotalMs = timing!.TotalNs!.Value / 1e6,
             Repeats = timing.Repeats!.Value,
             SamplesMs = timing.SamplesNs?.Select(ns => ns / 1e6).ToArray(),
+            AllocatedBytes = timing.AllocBytes,
         };
     }
 

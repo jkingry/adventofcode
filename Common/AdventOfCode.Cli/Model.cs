@@ -17,6 +17,7 @@ public record ExternalRunResult
     public required double TotalMs { get; init; }
     public required int Repeats { get; init; }
     public double[]? SamplesMs { get; init; }
+    public long? AllocatedBytes { get; init; }
     public string? Error { get; init; }
 }
 
@@ -36,6 +37,7 @@ internal record ProtocolLine
     [JsonPropertyName("repeats")] public int? Repeats { get; init; }
     [JsonPropertyName("total_ns")] public long? TotalNs { get; init; }
     [JsonPropertyName("samples_ns")] public long[]? SamplesNs { get; init; }
+    [JsonPropertyName("alloc_bytes")] public long? AllocBytes { get; init; }
     [JsonPropertyName("message")] public string? Message { get; init; }
     [JsonPropertyName("traceback")] public string? Traceback { get; init; }
 }
@@ -50,7 +52,8 @@ internal record BenchmarkEntry
 {
     public required string Method { get; init; }
     public required BenchmarkStatistics Statistics { get; init; }
-    public BenchmarkMemory Memory { get; init; } = new();
+    /// <summary>Null when the runner does not measure allocations.</summary>
+    public BenchmarkMemory? Memory { get; init; }
 }
 
 /// <summary>Times in nanoseconds.</summary>

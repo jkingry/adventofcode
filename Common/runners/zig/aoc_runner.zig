@@ -110,6 +110,7 @@ const Timing = struct {
     repeats: usize,
     total_ns: u64,
     samples_ns: ?[]const u64 = null,
+    alloc_bytes: ?usize = null,
 };
 
 fn measure(runner: *Runner, output: *aoc.Output, args: Args) !Timing {
@@ -140,7 +141,18 @@ fn benchmark(gpa: Allocator, runner: *Runner, output: *aoc.Output, args: Args) !
         total += sample;
     }
 
-    return .{ .repeats = samples.items.len, .total_ns = total, .samples_ns = samples.items };
+    // Counted in a separate run, to keep the counting out of the samples. This counts what the
+    // solution asks the arena for, so memory taken from any other allocator is missed.
+    _ = runner.arena.reset(.retain_capacity);
+    var counting: std.testing.FailingAllocator = .init(runner.arena.allocator(), .{});
+    try runner.solution(counting.allocator(), runner.input, &discard);
+
+    return .{
+        .repeats = samples.items.len,
+        .total_ns = total,
+        .samples_ns = samples.items,
+        .alloc_bytes = counting.allocated_bytes,
+    };
 }
 
 fn emit(writer: *Io.Writer, message: anytype) !void {
@@ -183,6 +195,7 @@ fn run(init: std.process.Init, writer: *Io.Writer) !void {
         .repeats = timing.repeats,
         .total_ns = timing.total_ns,
         .samples_ns = timing.samples_ns,
+        .alloc_bytes = timing.alloc_bytes,
     });
 }
 
