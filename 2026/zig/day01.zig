@@ -3,13 +3,13 @@
 const std = @import("std");
 const aoc = @import("aoc");
 
-const Entry = struct { number: u32 = 0, count: u32 = 0 };
+const Entry = struct { number: u16 = 0, count: u8 = 0 };
 
-fn countNumbers(arena: std.mem.Allocator, input: []const u8) !std.AutoHashMap(u32, u32) {
-    var map: std.AutoHashMap(u32, u32) = .init(arena);
+fn countNumbers(arena: std.mem.Allocator, input: []const u8) !std.AutoHashMap(u16, u8) {
+    var map: std.AutoHashMap(u16, u8) = .init(arena);
     var lines = std.mem.tokenizeAny(u8, input, "\r\n");
     while (lines.next()) |line| {
-        const put = try map.getOrPutValue(try std.fmt.parseInt(u32, line, 10), 0);
+        const put = try map.getOrPutValue(try std.fmt.parseInt(u16, line, 10), 0);
         put.value_ptr.* += 1;
     }
     return map;
@@ -26,7 +26,7 @@ pub fn run(arena: std.mem.Allocator, input: []const u8, output: *aoc.Output) !vo
     defer map.deinit();
 
     var top3: [3]Entry = @splat(.{});
-    var bottom3: [3]Entry = @splat(.{ .count = std.math.maxInt(u32) });
+    var bottom3: [3]Entry = @splat(.{ .count = std.math.maxInt(u8) });
 
     var iterator = map.iterator();
     while (iterator.next()) |entry| {
@@ -73,17 +73,17 @@ pub fn runSort(arena: std.mem.Allocator, input: []const u8, output: *aoc.Output)
     output.write(2, product(entries.items[entries.items.len - 3 ..]));
 }
 
-fn countNumbersArray(arena: std.mem.Allocator, input: []const u8) !std.AutoArrayHashMapUnmanaged(u32, u32) {
-    var map: std.AutoArrayHashMapUnmanaged(u32, u32) = .empty;
+fn countNumbersArray(arena: std.mem.Allocator, input: []const u8) !std.AutoArrayHashMapUnmanaged(u16, u8) {
+    var map: std.AutoArrayHashMapUnmanaged(u16, u8) = .empty;
     var lines = std.mem.tokenizeAny(u8, input, "\r\n");
     while (lines.next()) |line| {
-        const put = try map.getOrPutValue(arena, try std.fmt.parseInt(u32, line, 10), 0);
+        const put = try map.getOrPutValue(arena, try std.fmt.parseInt(u16, line, 10), 0);
         put.value_ptr.* += 1;
     }
     return map;
 }
 
-fn productValues(entries: []const u32) u64 {
+fn productValues(entries: []const u16) u64 {
     var total: u64 = 1;
     for (entries) |e| total *= e;
     return total;
@@ -94,7 +94,7 @@ pub fn runSortArray(arena: std.mem.Allocator, input: []const u8, output: *aoc.Ou
     defer map.deinit(arena);
 
     const ByValueDesc = struct {
-        values: []const u32,
+        values: []const u8,
         pub fn lessThan(ctx: @This(), a: usize, b: usize) bool {
             return ctx.values[a] > ctx.values[b];
         }
