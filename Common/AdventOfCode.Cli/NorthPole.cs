@@ -267,7 +267,8 @@ public class NorthPole
             var expectedType = (OutputType)((int)options.InputType + 1);
             var expected = await GetExpected(expectedType, solution.Year, solution.Day, part + 1);
 
-            var actual = actualOutputs[part];
+            // Letters drawn as ASCII art are compared as the text they spell.
+            var actual = AsciiArtOcr.TryDecode(actualOutputs[part]) ?? actualOutputs[part];
 
             var result =
                 actual == null ? ResultType.Missing :
