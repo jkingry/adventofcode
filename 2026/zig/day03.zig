@@ -106,7 +106,7 @@ pub fn Matrix(comptime T: type) type {
     };
 }
 
-pub fn runMatrix(arena: std.mem.Allocator, input: []const u8, output: *aoc.Output) !void {
+pub fn run(arena: std.mem.Allocator, input: []const u8, output: *aoc.Output) !void {
     var size: u8 = 0;
 
     for (input) |c| {
