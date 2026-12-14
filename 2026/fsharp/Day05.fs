@@ -15,10 +15,10 @@ module Day05 =
 
     let parseButton =
         function
-        | Regex "\[([0-9])\]" [ n ] -> Append(int n)
-        | Regex "\[\*([0-9])\]" [ n ] -> Multiply(int n)
-        | Regex "\[\/([0-9])\]" [ n ] -> Divide(int n)
-        | Regex "\[([0-9])->([0-9])\]" [ a; b ] -> Replace(a |> int, b |> int)
+        | Regex @"\[([0-9])\]" [ n ] -> Append(int n)
+        | Regex @"\[\*([0-9])\]" [ n ] -> Multiply(int n)
+        | Regex @"\[/([0-9])\]" [ n ] -> Divide(int n)
+        | Regex @"\[([0-9])->([0-9])\]" [ src; dest ] -> Replace(src |> int, dest |> int)
         | "[oct]" -> Octal
         | "[bksp]" -> Backspace
         | _ -> failwith "Invalid input"
@@ -26,10 +26,10 @@ module Day05 =
     let parseButtons (input: byte array) : Button array =
         input |> text |> split " " |> Array.map parseButton
 
-    let replaceDigit (a: int) (b: int) (n: int) : int =
+    let replaceDigit (src: int) (dest: int) (n: int) : int =
         let rec loop w =
             let digit = w % 10
-            let swapped = if digit = a then b else digit
+            let swapped = if digit = src then dest else digit
 
             if w < 10 then swapped else loop (w / 10) * 10 + swapped
 
@@ -49,7 +49,7 @@ module Day05 =
         | Divide n -> input / n
         | Octal -> toOctal input
         | Backspace -> input / 10
-        | Replace(a, b) -> replaceDigit a b input
+        | Replace(src, dest) -> replaceDigit src dest input
 
     let run (input: byte array) (output: int -> string -> unit) =
         let buttons = parseButtons input
@@ -81,3 +81,29 @@ module Day05 =
 
         visited3 |> Seq.sum |> string |> output 1
         visited |> Seq.sum |> string |> output 2
+
+    let runOptimized (input: byte array) (output: int -> string -> unit) =
+        let buttons = parseButtons input
+
+        let mutable totalPart1 = 0
+        let mutable totalPart2 = 0
+        let visited = System.Collections.BitArray 10_000
+        let queue = System.Collections.Generic.Queue<int*int> ()
+        queue.Enqueue (0, 0)
+
+        while queue.Count > 0 do
+            let buttonsPressed, value = queue.Dequeue ()
+            for b in buttons do
+                let newValue = apply b value
+                if newValue < 10000 && not visited[newValue] then
+                    visited[newValue] <- true
+
+                    let newButtonsPressed = buttonsPressed + 1
+                    if newButtonsPressed <= 3 then totalPart1 <- totalPart1 + newValue
+                    totalPart2 <- totalPart2 + newValue
+
+                    queue.Enqueue (newButtonsPressed, newValue)
+
+        totalPart1 |> string |> output 1
+        totalPart2 |> string |> output 2
+
