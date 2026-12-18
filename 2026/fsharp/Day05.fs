@@ -88,22 +88,26 @@ module Day05 =
         let mutable totalPart1 = 0
         let mutable totalPart2 = 0
         let visited = System.Collections.BitArray 10_000
-        let queue = System.Collections.Generic.Queue<int*int> ()
-        queue.Enqueue (0, 0)
+        let queue = System.Collections.Generic.Queue<int * int>()
+        queue.Enqueue(0, 0)
 
         while queue.Count > 0 do
-            let buttonsPressed, value = queue.Dequeue ()
+            let buttonsPressed, value = queue.Dequeue()
+
             for b in buttons do
                 let newValue = apply b value
+
                 if newValue < 10000 && not visited[newValue] then
                     visited[newValue] <- true
 
                     let newButtonsPressed = buttonsPressed + 1
-                    if newButtonsPressed <= 3 then totalPart1 <- totalPart1 + newValue
+
+                    if newButtonsPressed <= 3 then
+                        totalPart1 <- totalPart1 + newValue
+
                     totalPart2 <- totalPart2 + newValue
 
-                    queue.Enqueue (newButtonsPressed, newValue)
+                    queue.Enqueue(newButtonsPressed, newValue)
 
         totalPart1 |> string |> output 1
         totalPart2 |> string |> output 2
-
